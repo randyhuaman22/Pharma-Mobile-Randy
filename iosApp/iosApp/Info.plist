@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>API_BASE_URL</key>
+	<string>$(API_BASE_URL)</string>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>PharmaMobil necesita acceso a la cámara para escanear códigos de barras y registrar fotografías de medicamentos.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>PharmaMobil necesita tu ubicación para identificar la botica más cercana y registrar entregas.</string>
+	<key>NSUserNotificationsUsageDescription</key>
+	<string>PharmaMobil envía notificaciones cuando se completa la sincronización offline o hay productos por reponer.</string>
+</dict>
+</plist>
