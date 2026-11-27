@@ -18,6 +18,7 @@ import pe.edu.upeu.pharmamobil.domain.permiso.EstadoPermiso
 import pe.edu.upeu.pharmamobil.domain.permiso.GestorPermisos
 import pe.edu.upeu.pharmamobil.domain.permiso.Permiso
 import pe.edu.upeu.pharmamobil.domain.platform.Compartidor
+import pe.edu.upeu.pharmamobil.domain.port.Notificador
 import pe.edu.upeu.pharmamobil.domain.port.Telemetria
 import pe.edu.upeu.pharmamobil.domain.repository.ClienteRepository
 import pe.edu.upeu.pharmamobil.domain.repository.ProductoRepository
@@ -84,6 +85,11 @@ class AppModuleTest {
             object : Telemetria {
                 override fun registrarError(e: Throwable, contexto: Map<String, String>) {}
                 override fun registrarEvento(nombre: String, datos: Map<String, String>) {}
+            }
+        }
+        single<Notificador> {
+            object : Notificador {
+                override fun notificarSincronizacion(enviadas: Int, stockBajo: Int) {}
             }
         }
     }

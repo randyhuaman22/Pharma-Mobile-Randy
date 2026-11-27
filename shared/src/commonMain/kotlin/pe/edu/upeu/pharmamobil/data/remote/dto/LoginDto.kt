@@ -16,13 +16,14 @@ data class LoginResponseDto(
     val expiraEnSegundos: Long = 3600,
     val username: String,
     val nombreCompleto: String = "",
+    val empleadoNombre: String = "",
     val roles: List<String> = emptyList(),
     val permisos: List<String> = emptyList()
 ) {
     fun aSesion(tokenActual: String = token): Sesion = Sesion(
         token = tokenActual,
         usuario = username,
-        nombreCompleto = nombreCompleto.ifBlank { username },
+        nombreCompleto = nombreCompleto.ifBlank { empleadoNombre }.ifBlank { username },
         permisos = permisos.toSet()
     )
 }

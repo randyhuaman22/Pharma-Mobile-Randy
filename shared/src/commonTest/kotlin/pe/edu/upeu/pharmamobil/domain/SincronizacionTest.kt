@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import pe.edu.upeu.pharmamobil.data.local.ProductoLocal
 import pe.edu.upeu.pharmamobil.data.remote.ProductoApi
+import pe.edu.upeu.pharmamobil.data.remote.dto.LoginResponseDto
 import pe.edu.upeu.pharmamobil.data.repository.ProductoRepositorioOffline
 import pe.edu.upeu.pharmamobil.db.PharmaDb
 import pe.edu.upeu.pharmamobil.domain.model.ErrorSesion
@@ -26,6 +27,7 @@ import pe.edu.upeu.pharmamobil.domain.model.Producto
 import pe.edu.upeu.pharmamobil.domain.permiso.EstadoPermiso
 import pe.edu.upeu.pharmamobil.domain.permiso.GestorPermisos
 import pe.edu.upeu.pharmamobil.domain.permiso.Permiso
+import pe.edu.upeu.pharmamobil.domain.port.Notificador
 import pe.edu.upeu.pharmamobil.domain.session.CoordinadorSesion
 import pe.edu.upeu.pharmamobil.domain.usecase.ProductoInvalidoException
 import pe.edu.upeu.pharmamobil.domain.usecase.SinPrivilegioException
@@ -47,13 +49,14 @@ class SincronizacionTest {
     private fun armarCasoDeUso(
         motor: MockEngine,
         local: ProductoLocal,
-        coordinador: CoordinadorSesion? = null
+        coordinador: CoordinadorSesion? = null,
+        notificador: Notificador? = null
     ): Pair<ProductoRepositorioOffline, SincronizarProductosUseCase> {
         val httpClient = HttpClient(motor) {
             install(ContentNegotiation) { json() }
         }
         val remoto = ProductoApi(httpClient, coordinador)
-        val repositorio = ProductoRepositorioOffline(local, remoto)
+        val repositorio = ProductoRepositorioOffline(local, remoto, notificador = notificador)
         return repositorio to SincronizarProductosUseCase(repositorio)
     }
 
@@ -267,5 +270,59 @@ class SincronizacionTest {
 
         fakePermisos.abrirAjustes()
         assertTrue(fakePermisos.ajustesAbiertos)
+    }
+
+    @Test
+    fun sincronizarFiltraProductosInactivosYNotificaEnviosYStockBajo() = runTest {
+        var notificadoEnviadas = 0
+        var notificadoStockBajo = 0
+        val fakeNotificador = object : Notificador {
+            override fun notificarSincronizacion(enviadas: Int, stockBajo: Int) {
+                notificadoEnviadas = enviadas
+                notificadoStockBajo = stockBajo
+            }
+        }
+        val motor = MockEngine { request ->
+            when (request.method) {
+                HttpMethod.Post -> respond(
+                    content = """{"id": 25, "nombre": "Azitromicina", "precio": 18.0, "stock": 4, "estado": true}""",
+                    status = HttpStatusCode.Created,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                )
+                HttpMethod.Get -> respond(
+                    content = """{"contenido": [
+                        {"id": 25, "nombre": "Azitromicina", "precio": 18.0, "stock": 4, "estado": true},
+                        {"id": 99, "nombre": "Producto Eliminado", "precio": 10.0, "stock": 15, "estado": false}
+                    ]}""",
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                )
+                else -> respondError(HttpStatusCode.BadRequest)
+            }
+        }
+        val local = crearBaseDatosEnMemoria()
+        val (_, caso) = armarCasoDeUso(motor, local, notificador = fakeNotificador)
+
+        local.guardarPendiente(Producto(id = -1L, nombre = "Azitromicina", precio = 18.0, stock = 4), ahora = 1000L)
+        val res = caso()
+
+        assertTrue(res.isSuccess)
+        val activos = local.observar().first()
+        assertEquals(1, activos.size)
+        assertEquals(25L, activos.single().id)
+        assertEquals(1, notificadoEnviadas)
+        assertEquals(1, notificadoStockBajo)
+    }
+
+    @Test
+    fun loginResponseDtoLeeNombreDesdeEmpleadoNombreEnAuthMe() {
+        val dto = LoginResponseDto(
+            username = "admin",
+            empleadoNombre = "Henry Ticona Flores",
+            permisos = listOf("CATALOGO_LEER", "CATALOGO_ESCRIBIR")
+        )
+        val sesion = dto.aSesion(tokenActual = "jwt-demo")
+        assertEquals("Henry Ticona Flores", sesion.nombreCompleto)
+        assertTrue(sesion.puede("CATALOGO_ESCRIBIR"))
     }
 }

@@ -17,7 +17,9 @@ import pe.edu.upeu.pharmamobil.data.local.CreadorDeDriver
 
 // Import de la Sesión 13 (Gestor de Permisos)
 import pe.edu.upeu.pharmamobil.domain.permiso.GestorPermisos
+import pe.edu.upeu.pharmamobil.domain.port.Notificador
 import pe.edu.upeu.pharmamobil.permiso.GestorPermisosIos
+import pe.edu.upeu.pharmamobil.platform.NotificadorIos
 
 actual val platformModule: Module = module {
     // Motor de red para Ktor en iOS
@@ -34,4 +36,5 @@ actual val platformModule: Module = module {
 
     // Gestor de permisos nativo en iOS (Sesión 13)
     single<GestorPermisos> { GestorPermisosIos() }
+    single<Notificador> { NotificadorIos() }
 }

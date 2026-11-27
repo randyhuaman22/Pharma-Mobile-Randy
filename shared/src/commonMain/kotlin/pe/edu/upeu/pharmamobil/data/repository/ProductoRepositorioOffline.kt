@@ -9,6 +9,7 @@ import pe.edu.upeu.pharmamobil.domain.model.OperacionProducto
 import pe.edu.upeu.pharmamobil.domain.model.Producto
 import pe.edu.upeu.pharmamobil.domain.model.ResultadoEnvio
 import pe.edu.upeu.pharmamobil.domain.model.ResumenSync
+import pe.edu.upeu.pharmamobil.domain.port.Notificador
 import pe.edu.upeu.pharmamobil.domain.port.Telemetria
 import pe.edu.upeu.pharmamobil.domain.repository.ProductoRepository
 import pe.edu.upeu.pharmamobil.domain.usecase.ErroresDeProducto
@@ -18,7 +19,8 @@ import pe.edu.upeu.pharmamobil.domain.usecase.SinPrivilegioException
 class ProductoRepositorioOffline(
     private val local: ProductoLocal,
     private val remoto: ProductoApi,
-    private val telemetria: Telemetria? = null
+    private val telemetria: Telemetria? = null,
+    private val notificador: Notificador? = null
 ) : ProductoRepository {
 
     override fun observar(): Flow<List<Producto>> = local.observar()
@@ -85,7 +87,9 @@ class ProductoRepositorioOffline(
                     productoLocal.copy(pendiente = false)
                 }
                 intentar {
-                    val descargados = remoto.obtenerProductos().map { it.toDomain() }
+                    val descargados = remoto.obtenerProductos()
+                        .filter { it.estado }
+                        .map { it.toDomain() }
                     local.reemplazarSincronizados(descargados)
                 }
                 return resultadoFinal
@@ -161,9 +165,18 @@ class ProductoRepositorioOffline(
 
         // Solo después de subir se baja: invertirlo borra lo pendiente.
         var conflictos = 0
-        val bajada = runCatching { remoto.obtenerProductos().map { it.toDomain() } }
+        val bajada = runCatching {
+            remoto.obtenerProductos()
+                .filter { it.estado }
+                .map { it.toDomain() }
+        }
         if (bajada.isSuccess) {
-            conflictos = local.reemplazarSincronizados(bajada.getOrThrow())
+            val productosActivos = bajada.getOrThrow()
+            conflictos = local.reemplazarSincronizados(productosActivos)
+            val stockBajo = productosActivos.count { it.requiereReposicion }
+            if (enviadas > 0) {
+                notificador?.notificarSincronizacion(enviadas = enviadas, stockBajo = stockBajo)
+            }
             telemetria?.registrarEvento(
                 "sincronizacion_exitosa",
                 mapOf(

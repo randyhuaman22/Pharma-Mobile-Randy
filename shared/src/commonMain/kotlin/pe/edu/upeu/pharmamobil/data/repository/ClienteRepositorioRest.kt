@@ -13,7 +13,7 @@ class ClienteRepositorioRest(
         api.crear(cliente).aDominio()
 
     override suspend fun listar(): List<Cliente> =
-        api.listar().map { it.aDominio() }
+        api.listar().filter { it.estado }.map { it.aDominio() }
 
     private fun ClienteResponseDto.aDominio(): Cliente = Cliente(
         id = id,

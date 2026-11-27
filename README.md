@@ -29,7 +29,14 @@ keytool -genkeypair -v \
   -alias pharmamobil
 ```
 
-Luego crea el archivo `keystore.properties` en la raíz del proyecto (**ignorado por `.gitignore`, nunca se sube a Git**):
+En Windows (usando el JDK de Android Studio):
+```powershell
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v `
+  -keystore C:\claves\pharmamobil.jks -storetype JKS `
+  -keyalg RSA -keysize 2048 -validity 10000 -alias pharmamobil
+```
+
+Luego copia `keystore.properties.example` como `keystore.properties` en la raíz del proyecto (**ignorado por `.gitignore`, nunca se sube a Git**):
 
 ```properties
 storeFile=/ruta/absoluta/claves/equipo.jks
@@ -86,4 +93,9 @@ También puedes pasar la variable de entorno `PHARMA_API_URL` antes de compilar,
   ```bash
   apksigner verify --print-certs androidApp/build/outputs/apk/release/androidApp-release.apk
   ```
+  En Windows:
+  ```powershell
+  & "$env:LOCALAPPDATA\Android\Sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs androidApp\build\outputs\apk\release\androidApp-release.apk
+  ```
+* Red HTTP en pruebas locales: `androidApp/src/main/res/xml/network_security_config.xml` permite tráfico cleartext en entorno de laboratorio local.
 * iOS: abrir `iosApp/iosApp.xcodeproj` en Xcode (macOS), seleccionar equipo en *Signing & Capabilities*, elegir destino *Any iOS Device* y ejecutar *Product -> Archive*. *(Limitación en entornos sin macOS o con cuenta gratuita de Apple: sin distribución ad hoc/.ipa, se entrega el proyecto compilable y evidencia documentada).*

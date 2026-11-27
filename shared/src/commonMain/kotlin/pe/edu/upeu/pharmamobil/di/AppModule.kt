@@ -60,7 +60,12 @@ val dataModule = module {
 
     // 3. Repositorios conectados al backend y SQLite
     single<ProductoRepository> {
-        ProductoRepositorioOffline(local = get(), remoto = get(), telemetria = get())
+        ProductoRepositorioOffline(
+            local = get(),
+            remoto = get(),
+            telemetria = get(),
+            notificador = getOrNull()
+        )
     }
     single<ClienteRepository> { ClienteRepositorioRest(api = get()) }
 
